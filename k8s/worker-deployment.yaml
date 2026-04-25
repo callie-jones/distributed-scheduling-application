@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reservation-worker
+  namespace: reservation-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: reservation-worker
+  template:
+    metadata:
+      labels:
+        app: reservation-worker
+    spec:
+      containers:
+        - name: worker
+          image: docker.io/calliejones/distributed-scheduling-application-worker:v1
+          imagePullPolicy: Always
+          command: ["python", "-m", "worker.main"]
+          envFrom:
+            - configMapRef:
+                name: reservation-config
+            - secretRef:
+                name: reservation-secrets
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"

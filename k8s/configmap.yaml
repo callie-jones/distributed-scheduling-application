@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: reservation-config
+  namespace: reservation-app
+data:
+  DATABASE_URL: "postgresql+psycopg://app:app@postgres:5432/reservations"
+  REDIS_URL: "redis://redis:6379/0"
+  RABBITMQ_URL: "amqp://guest:guest@rabbitmq:5672/"
+  BOOKING_LOCK_TTL_SECONDS: "30"

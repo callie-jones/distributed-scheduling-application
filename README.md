@@ -80,3 +80,55 @@ requirements.txt
 - **Stop services:** `docker compose down` (add `-v` to remove the Postgres volume).
 - **Logs:** `docker compose logs -f api worker`
 - **Production:** set a strong `JWT_SECRET`, restrict CORS in `app/main.py`, use TLS at the load balancer, and run database migrations (e.g. Alembic) instead of relying solely on `create_all` in the API lifespan.
+
+## Kubernetes (fully configured deployment)
+
+The `k8s/` directory is a complete deployment for:
+
+- `reservation-api` (FastAPI, 2 replicas)
+- `reservation-worker`
+- PostgreSQL (`StatefulSet` + persistent volume claim)
+- Redis
+- RabbitMQ (AMQP + management port)
+- Ingress (`reservation-api.local`)
+
+Docker Hub images are already set in manifests:
+
+- `docker.io/calliejones/distributed-scheduling-application-api:v1`
+- `docker.io/calliejones/distributed-scheduling-application-worker:v1`
+
+### 1) Build and push the API/worker images
+
+```bash
+docker build -t docker.io/calliejones/distributed-scheduling-application-api:v1 .
+docker build -t docker.io/calliejones/distributed-scheduling-application-worker:v1 .
+docker push docker.io/calliejones/distributed-scheduling-application-api:v1
+docker push docker.io/calliejones/distributed-scheduling-application-worker:v1
+```
+
+### 2) Deploy everything
+
+```bash
+kubectl apply -k k8s/
+kubectl rollout status deployment/reservation-api -n reservation-app
+kubectl rollout status deployment/reservation-worker -n reservation-app
+kubectl get pods -n reservation-app
+```
+
+### 3) Access the API
+
+If you have an ingress controller and `reservation-api.local` mapped to your cluster ingress:
+
+- Docs: `http://reservation-api.local/docs`
+- Health: `http://reservation-api.local/health`
+
+If you do not have DNS/ingress configured yet, use port-forward:
+
+```bash
+kubectl port-forward svc/reservation-api 8000:80 -n reservation-app
+```
+
+Then open:
+
+- `http://localhost:8000/docs`
+- `http://localhost:8000/health`
